@@ -1,15 +1,19 @@
-# Python / uv
 .venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-
-# Secrets and local config (secrets live in Doppler, never in files)
 .env
 .env.*
 *.pem
 *.key
-
-# Local data
 data/
 raw/
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+crash.*.log

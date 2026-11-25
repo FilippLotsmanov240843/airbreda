@@ -1,0 +1,55 @@
+name: airbreda
+
+services:
+  redis:
+    image: redis:7-alpine
+    networks: [airbreda]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  air-ingest:
+    build:
+      context: .
+      dockerfile: Dockerfile.air
+    image: airbreda-air
+    networks: [airbreda]
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DB_HOST
+      - DB_PORT
+      - DB_NAME
+      - DB_USER
+      - DB_PASSWORD
+    restart: "no"
+
+  traffic-ingest:
+    build:
+      context: .
+      dockerfile: Dockerfile.traffic
+    image: airbreda-traffic
+    networks: [airbreda]
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DB_HOST
+      - DB_PORT
+      - DB_NAME
+      - DB_USER
+      - DB_PASSWORD
+      - S3_BUCKET
+      - AWS_REGION
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+    restart: "no"
+
+networks:
+  airbreda:
+    name: airbreda

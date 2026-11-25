@@ -1,6 +1,3 @@
-# Safety check: SenSei and AirBreda share AWS account 250832563253, so allowed_account_ids
-# alone can't tell them apart. This stops `plan`/`apply` before any change if Terraform is
-# running as anyone other than the identities in var.allowed_caller_arns.
 data "aws_caller_identity" "current" {
   lifecycle {
     postcondition {

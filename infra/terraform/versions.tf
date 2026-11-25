@@ -1,6 +1,5 @@
 terraform {
-  # 1.6+ lets import blocks use variables
-  required_version = ">= 1.6"
+  required_version = ">= 1.11"
 
   required_providers {
     aws = {
@@ -9,6 +8,10 @@ terraform {
     }
     doppler = {
       source = "DopplerHQ/doppler"
+    }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.4"
     }
   }
 }

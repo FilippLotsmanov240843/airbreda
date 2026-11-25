@@ -1,14 +1,3 @@
-"""Database access shared by the ingestion services.
-
-Connection settings come from environment variables that Doppler injects
-(DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD). Nothing is read from files.
-
-Why run status and data-quality events live in the database:
-the ingest containers are run-once jobs (cron starts them, they exit). They cannot keep
-an in-memory bad_data_count or serve their own /health. Each run therefore records its
-outcome in `ingestion_runs` and every bad reading in `data_quality_events`; the dashboard's
-/health reads the `source_health` view.
-"""
 from __future__ import annotations
 
 import json
@@ -21,7 +10,6 @@ import psycopg
 
 
 def connect() -> psycopg.Connection:
-    """Open a connection to the AirBreda database (TLS required, 10 s timeout)."""
     missing = [k for k in ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD") if not os.environ.get(k)]
     if missing:
         raise RuntimeError(f"missing environment variables: {', '.join(missing)} (run through doppler run)")
@@ -33,22 +21,19 @@ def connect() -> psycopg.Connection:
         password=os.environ["DB_PASSWORD"],
         sslmode=os.environ.get("DB_SSLMODE", "require"),
         connect_timeout=10,
+        options="-c timezone=UTC",
     )
 
 
 @dataclass
 class Reading:
-    station_id: str          # 'NL10240' or an NDW site label ('hrl', 'hrr', 'vwd', 'vwa')
-    timestamp: datetime      # timezone-aware, UTC
-    component: str           # 'NO2' | 'intensity' | 'speed'
-    value: float | None      # None is allowed: null NO2 is written and flagged
+    station_id: str
+    timestamp: datetime
+    component: str
+    value: float | None
     is_flagged: bool = False
 
 
-# Insert new readings; update an existing one only if its value or flag changed.
-# RETURNING yields a row only for inserted/changed readings, so re-fetching the same
-# hours (the API window overlaps between runs) does not count or log them again.
-# This makes the write idempotent: at-least-once delivery without duplicates.
 _UPSERT = """
 INSERT INTO sensor_readings (station_id, timestamp, component, value, is_flagged)
 VALUES (%s, %s, %s, %s, %s)
@@ -61,7 +46,6 @@ RETURNING station_id, timestamp, component
 
 
 def upsert_readings(conn: psycopg.Connection, readings: Iterable[Reading]) -> list[Reading]:
-    """Write readings; return only those that were new or changed."""
     written: list[Reading] = []
     with conn.cursor() as cur:
         for r in readings:
@@ -111,3 +95,15 @@ def bad_data_last_hour(conn: psycopg.Connection, source: str) -> int:
             (source,),
         )
         return cur.fetchone()[0]
+
+
+def readings_between(conn: psycopg.Connection, station_id: str, start: datetime, end: datetime
+                     ) -> list[tuple[datetime, str, float | None]]:
+    with conn.cursor() as cur:
+        cur.execute(
+            """SELECT timestamp, component, value FROM sensor_readings
+                WHERE station_id = %s AND timestamp >= %s AND timestamp < %s
+                ORDER BY timestamp, component""",
+            (station_id, start, end),
+        )
+        return cur.fetchall()

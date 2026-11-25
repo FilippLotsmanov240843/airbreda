@@ -1,6 +1,5 @@
-# Keep the build context small and free of secrets / local state.
 .git
-.venv
+.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -14,5 +13,3 @@ raw/
 .env
 .env.*
 *.pem
-# local uv environment (the image builds its own)
-.venv/

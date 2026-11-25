@@ -1,25 +1,6 @@
-"""AirBreda air-quality ingestion: Luchtmeetnet NO2 for station NL10240 -> PostgreSQL.
-
-Run once per hour (cron on the VM, or `docker compose up` locally). Configuration comes
-from environment variables injected by Doppler; there is no .env file.
-
-CAP trade-off (required comment, Day 1):
-The Luchtmeetnet sensor network behaves as an AP system: when a station is down or a
-partition occurs, the API stays available and answers with a null or a repeated (stale)
-value instead of an error. Consistency is not guaranteed, so this pipeline must detect it:
-  - null values  -> written with is_flagged = TRUE, logged as DATA_QUALITY_ERROR
-  - stale values (same value 3+ hours) -> written with is_flagged = TRUE, logged likewise
-We keep flagged rows rather than dropping them: the gap itself is information (outage
-analysis, honest training data), and dropped rows cannot be audited later.
-
-Polling interval (required comment, Day 2):
-Hourly, at :12 past the hour. Luchtmeetnet publishes one value per hour, a few minutes after
-the hour ends, so polling every minute would fetch the same values ~60 times, waste the API's
-rate limit (100 requests / 5 min shared with others) and add nothing. Each run re-reads the
-last ~5 hours, so a missed run or a late-published value is picked up by the next run.
-
-Exit code 0 = run ok, 1 = run failed (visible to cron / docker).
-"""
+# CAP: Luchtmeetnet is AP - when a station is down it still answers, with null or stale values.
+# Those rows are kept and written with is_flagged = TRUE, not dropped.
+# Polling: hourly at :12 - one value per hour; each run re-reads ~10 h, so a missed run is caught up.
 from __future__ import annotations
 
 import json
@@ -31,17 +12,11 @@ from airbreda.air import STATION_ID, fetch_page, filter_no2_readings, flag_quali
 from airbreda.logs import get_logger
 
 SOURCE = "luchtmeetnet"
-BAD_DATA_THRESHOLD = 10  # per hour, per source
+BAD_DATA_THRESHOLD = 10
 log = get_logger("air-ingest")
 
 
 def publish_to_redis(readings) -> None:
-    """Day 2 lab: push each reading as JSON onto the Redis list `readings`.
-
-    Only active when REDIS_URL is set (local Docker Compose). On the VM there is no Redis
-    (dropped on Day 3, see ADR-004). If the broker is down we log a WARNING and carry on:
-    the database write is the source of truth, the queue is best-effort.
-    """
     url = os.environ.get("REDIS_URL")
     if not url:
         return
@@ -54,7 +29,7 @@ def publish_to_redis(readings) -> None:
                 "component": r.component, "value": r.value, "is_flagged": r.is_flagged,
             }))
         log.info("redis_publish", extra={"count": len(readings)})
-    except Exception as exc:  # broker down must not fail the ingest
+    except Exception as exc:
         log.warning("redis_unavailable", extra={"error": str(exc)})
 
 
@@ -63,8 +38,6 @@ def main() -> int:
         conn = db.connect()
         run_id = db.start_run(conn, SOURCE)
     except Exception as exc:
-        # Database unreachable (firewall, wrong host, RDS down): nothing can be recorded
-        # in ingestion_runs, so the structured log line is the only trace of this run.
         log.error("db_unavailable", extra={"source": SOURCE, "error": str(exc)})
         return 1
     try:
@@ -75,8 +48,6 @@ def main() -> int:
         written = db.upsert_readings(conn, readings)
         written_keys = {(r.timestamp, r.component) for r in written}
 
-        # Only new or changed readings count as bad data in this run; re-fetched hours
-        # that were already recorded are not counted twice.
         new_problems = [(r, kind) for r, kind in problems if (r.timestamp, r.component) in written_keys]
         for r, kind in new_problems:
             log.warning("DATA_QUALITY_ERROR", extra={

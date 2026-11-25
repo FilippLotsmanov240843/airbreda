@@ -11,15 +11,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-# Installed by `uv sync` on your laptop; left out of the Docker images (--no-dev).
 dev = [
     "pytest==8.3.4",
 ]
 
-[tool.uv]
-# The repo is a set of scripts + a local package, not something to publish.
-package = false
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]

@@ -1,15 +1,3 @@
-# IAM identities for AirBreda.
-#
-#   airbreda-ec2-role  (+ instance profile)  -> the Day 3 VM. No keys: AWS hands it temporary credentials.
-#   airbreda-dev       (IAM user)            -> your laptop (local Compose, replay, training).
-#   airbreda-collector (IAM user)            -> the Jetson: list + upload under raw/ only.
-#
-# Access KEYS for the two users are NOT created here: Terraform would store the secret key in
-# plain text in terraform.tfstate. They are created with the AWS CLI and piped into Doppler.
-
-# ---------- Bucket read/write policy (VM role + dev user) ----------
-# ListBucket must be granted on the bucket ARN itself (not bucket/*), otherwise listing fails
-# (known pitfall in the brief). No DeleteObject on purpose.
 data "aws_iam_policy_document" "bucket_rw" {
   statement {
     sid       = "ListTheBucket"
@@ -29,7 +17,6 @@ resource "aws_iam_policy" "bucket_rw" {
   policy      = data.aws_iam_policy_document.bucket_rw.json
 }
 
-# ---------- VM role + instance profile ----------
 data "aws_iam_policy_document" "ec2_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -56,10 +43,8 @@ resource "aws_iam_instance_profile" "ec2" {
   role = aws_iam_role.ec2.name
 }
 
-# ---------- Laptop user ----------
 resource "aws_iam_user" "dev" {
   name = "airbreda-dev"
-  # Lets `terraform destroy` remove the user even though its access key was made outside Terraform.
   force_destroy = true
 }
 
@@ -68,9 +53,6 @@ resource "aws_iam_user_policy_attachment" "dev_bucket_rw" {
   policy_arn = aws_iam_policy.bucket_rw.arn
 }
 
-# ---------- Jetson user: upload-only under raw/ ----------
-# Separate identity = separate trust boundary. A leaked Jetson key cannot read data, write
-# outside raw/, reach the database, or delete anything. (It CAN overwrite objects under raw/.)
 data "aws_iam_policy_document" "collector" {
   statement {
     sid       = "ListOnlyRawPrefix"

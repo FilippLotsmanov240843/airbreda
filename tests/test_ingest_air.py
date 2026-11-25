@@ -1,7 +1,3 @@
-"""Unit tests for the Luchtmeetnet parsing and data-quality rules (no network, no database).
-
-Run:  python -m pytest -q
-"""
 from datetime import datetime, timezone
 
 from airbreda.air import filter_no2_readings, flag_quality
@@ -16,8 +12,8 @@ def test_keeps_only_no2_and_keeps_null_rows():
     items = [item(13, "NO2", 15.3), item(13, "PM10", 14.7), item(12, "NO2", None), item(12, "NOx", 25.9)]
     readings = filter_no2_readings(items)
     assert [r.component for r in readings] == ["NO2", "NO2"]
-    assert readings[0].value is None          # null NO2 kept, not dropped
-    assert readings[0].timestamp.hour == 12   # sorted oldest first
+    assert readings[0].value is None
+    assert readings[0].timestamp.hour == 12
 
 
 def test_null_is_flagged():
@@ -47,6 +43,5 @@ def test_null_breaks_a_stale_run():
 
 
 def test_identical_values_across_a_gap_are_not_stale():
-    # 09, 10 and 13 have the same value but 11-12 are missing: not 3 consecutive hours
     readings = filter_no2_readings([item(9, "NO2", 18.5), item(10, "NO2", 18.5), item(13, "NO2", 18.5)])
     assert flag_quality(readings) == []
