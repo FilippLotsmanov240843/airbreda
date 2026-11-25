@@ -1,0 +1,18 @@
+# Keep the build context small and free of secrets / local state.
+.git
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+docs/
+infra/
+data/
+raw/
+*.tfstate*
+*.tfvars
+.env
+.env.*
+*.pem
+# local uv environment (the image builds its own)
+.venv/

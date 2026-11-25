@@ -1,11 +1,15 @@
-# Terraform working files and state. State can contain sensitive values: never commit it.
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfvars.json
-crash.log
-crash.*.log
-*.tfplan
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
 
-# DO commit .terraform.lock.hcl (pins provider versions)
+# Secrets and local config (secrets live in Doppler, never in files)
+.env
+.env.*
+*.pem
+*.key
+
+# Local data
+data/
+raw/
