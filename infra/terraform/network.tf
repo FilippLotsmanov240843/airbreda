@@ -16,15 +16,6 @@ resource "aws_security_group" "vm" {
   vpc_id      = data.aws_vpc.default.id
 }
 
-resource "aws_vpc_security_group_ingress_rule" "vm_ssh_me" {
-  security_group_id = aws_security_group.vm.id
-  description       = "SSH from my IP"
-  ip_protocol       = "tcp"
-  from_port         = 22
-  to_port           = 22
-  cidr_ipv4         = local.my_ip_cidr
-}
-
 resource "aws_vpc_security_group_egress_rule" "vm_all_out" {
   security_group_id = aws_security_group.vm.id
   description       = "All outbound"

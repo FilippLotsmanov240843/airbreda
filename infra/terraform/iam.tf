@@ -38,6 +38,30 @@ resource "aws_iam_role_policy_attachment" "ec2_bucket_rw" {
   policy_arn = aws_iam_policy.bucket_rw.arn
 }
 
+data "aws_iam_policy_document" "ssm_session" {
+  statement {
+    sid       = "RegisterWithSsm"
+    actions   = ["ssm:UpdateInstanceInformation"]
+    resources = ["*"]
+  }
+  statement {
+    sid = "SessionManagerChannels"
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ec2_ssm_session" {
+  name   = "ssm-session-only"
+  role   = aws_iam_role.ec2.id
+  policy = data.aws_iam_policy_document.ssm_session.json
+}
+
 resource "aws_iam_instance_profile" "ec2" {
   name = "airbreda-ec2-profile"
   role = aws_iam_role.ec2.name

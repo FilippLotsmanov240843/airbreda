@@ -1,0 +1,4 @@
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+12 * * * * cd /home/ec2-user/airbreda && /usr/bin/flock -n /tmp/air.lock /usr/bin/doppler run -- /usr/bin/docker run --rm -e DB_HOST -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASSWORD airbreda-air >> logs/air.log 2>&1
+*/5 * * * * cd /home/ec2-user/airbreda && /usr/bin/flock -n /tmp/traffic.lock /usr/bin/doppler run -- /usr/bin/docker run --rm -e DB_HOST -e DB_PORT -e DB_NAME -e DB_USER -e DB_PASSWORD -e S3_BUCKET -e AWS_REGION airbreda-traffic >> logs/traffic.log 2>&1

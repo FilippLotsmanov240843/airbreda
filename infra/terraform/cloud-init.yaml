@@ -1,0 +1,17 @@
+#cloud-config
+package_update: true
+packages:
+  - docker
+  - cronie
+swap:
+  filename: /swapfile
+  size: 1073741824
+runcmd:
+  - systemctl enable --now docker
+  - systemctl enable --now crond
+  - usermod -aG docker ec2-user
+  - rpm --import https://packages.doppler.com/public/cli/gpg.DE2A7741A397C129.key
+  - curl -sLf --retry 3 --tlsv1.2 --proto =https -o /etc/yum.repos.d/doppler-cli.repo https://packages.doppler.com/public/cli/config.rpm.txt
+  - dnf install -y doppler
+  - mkdir -p /home/ec2-user/airbreda/logs
+  - chown -R ec2-user:ec2-user /home/ec2-user/airbreda

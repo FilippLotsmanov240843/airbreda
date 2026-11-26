@@ -39,6 +39,18 @@ variable "db_instance_class" {
   default     = "db.t4g.micro"
 }
 
+variable "vm_instance_type" {
+  description = "EC2 instance type"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "ssh_public_key_path" {
+  description = "SSH public key for ec2-user"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}
+
 variable "db_password" {
   description = "RDS master password (from Doppler)"
   type        = string
