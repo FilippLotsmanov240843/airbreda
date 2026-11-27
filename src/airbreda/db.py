@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterable
 
 import psycopg
 
@@ -66,8 +66,14 @@ def start_run(conn: psycopg.Connection, source: str) -> int:
     return run_id
 
 
-def finish_run(conn: psycopg.Connection, run_id: int, status: str, rows_written: int,
-               bad_data_count: int, message: str | None = None) -> None:
+def finish_run(
+    conn: psycopg.Connection,
+    run_id: int,
+    status: str,
+    rows_written: int,
+    bad_data_count: int,
+    message: str | None = None,
+) -> None:
     with conn.cursor() as cur:
         cur.execute(
             """UPDATE ingestion_runs
@@ -79,8 +85,7 @@ def finish_run(conn: psycopg.Connection, run_id: int, status: str, rows_written:
     conn.commit()
 
 
-def record_event(conn: psycopg.Connection, source: str, kind: str, entity_id: str,
-                 detail: dict) -> None:
+def record_event(conn: psycopg.Connection, source: str, kind: str, entity_id: str, detail: dict) -> None:
     with conn.cursor() as cur:
         cur.execute(
             "INSERT INTO data_quality_events (source, kind, entity_id, detail) VALUES (%s, %s, %s, %s)",
@@ -97,8 +102,9 @@ def bad_data_last_hour(conn: psycopg.Connection, source: str) -> int:
         return cur.fetchone()[0]
 
 
-def readings_between(conn: psycopg.Connection, station_id: str, start: datetime, end: datetime
-                     ) -> list[tuple[datetime, str, float | None]]:
+def readings_between(
+    conn: psycopg.Connection, station_id: str, start: datetime, end: datetime
+) -> list[tuple[datetime, str, float | None]]:
     with conn.cursor() as cur:
         cur.execute(
             """SELECT timestamp, component, value FROM sensor_readings

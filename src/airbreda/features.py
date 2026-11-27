@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timedelta
-from typing import Iterable
 from zoneinfo import ZoneInfo
 
 SITE_LABELS = ("hrl", "hrr", "vwd", "vwa")
@@ -15,8 +15,9 @@ def hour_of_day(window_end: datetime) -> int:
     return (window_end - WINDOW).astimezone(LOCAL_TZ).hour
 
 
-def site_means(samples: Iterable[tuple[str, datetime, float | None]], window_end: datetime,
-               min_samples: int = 1) -> dict[str, float]:
+def site_means(
+    samples: Iterable[tuple[str, datetime, float | None]], window_end: datetime, min_samples: int = 1
+) -> dict[str, float]:
     start = window_end - WINDOW
     sums: dict[str, float] = {}
     counts: dict[str, int] = {}

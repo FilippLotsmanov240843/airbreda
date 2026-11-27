@@ -68,7 +68,7 @@ resource "aws_iam_instance_profile" "ec2" {
 }
 
 resource "aws_iam_user" "dev" {
-  name = "airbreda-dev"
+  name          = "airbreda-dev"
   force_destroy = true
 }
 

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from airbreda import ndw
 from airbreda.air import filter_no2_readings, flag_quality
@@ -14,15 +14,16 @@ def test_luchtmeetnet_null_is_flagged_not_dropped():
 
 
 def test_luchtmeetnet_stale_is_flagged_not_dropped():
-    items = [{"value": 21.0, "timestamp_measured": f"2026-11-25T{h:02d}:00:00+00:00", "formula": "NO2"}
-             for h in (8, 9, 10)]
+    items = [
+        {"value": 21.0, "timestamp_measured": f"2026-11-25T{h:02d}:00:00+00:00", "formula": "NO2"} for h in (8, 9, 10)
+    ]
     readings = filter_no2_readings(items)
     flag_quality(readings)
     assert len(readings) == 3 and all(r.is_flagged for r in readings)
 
 
 ONE_LANE = {1: ndw.IndexInfo("trafficFlow", 1, "anyVehicle"), 2: ndw.IndexInfo("trafficSpeed", 1, "anyVehicle")}
-TS = datetime(2026, 11, 25, 3, 0, tzinfo=timezone.utc)
+TS = datetime(2026, 11, 25, 3, 0, tzinfo=UTC)
 
 
 def test_ndw_speed_minus_one_on_empty_lane_is_not_written_and_not_counted():

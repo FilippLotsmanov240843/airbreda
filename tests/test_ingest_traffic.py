@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 from airbreda import ndw
@@ -23,13 +23,17 @@ def test_indices_are_lanes_of_any_vehicle():
     cfg = ndw.parse_config(CONFIG)
     hrl = cfg[ndw.SITES["hrl"]]
     assert [(i, hrl[i].value_type, hrl[i].lane) for i in sorted(hrl)] == [
-        (1, "trafficFlow", 1), (2, "trafficSpeed", 1), (3, "trafficFlow", 2), (4, "trafficSpeed", 2)]
+        (1, "trafficFlow", 1),
+        (2, "trafficSpeed", 1),
+        (3, "trafficFlow", 2),
+        (4, "trafficSpeed", 2),
+    ]
     assert len(cfg[ndw.SITES["vwd"]]) == 2
 
 
 def test_intensity_is_sum_of_lanes_and_speed_is_flow_weighted():
     s = samples()["hrl"]
-    assert s.timestamp == datetime(2026, 11, 25, 20, 5, tzinfo=timezone.utc)
+    assert s.timestamp == datetime(2026, 11, 25, 20, 5, tzinfo=UTC)
     assert s.intensity_veh_per_hr == 720
     assert s.speed_kmh == 113.5
     assert s.minus_one_lanes == []
@@ -52,21 +56,21 @@ def test_all_lanes_minus_one_means_no_speed_row():
 
 
 def test_vehicle_class_indices_are_never_added_to_the_total():
-    m = ndw.SiteMeasurement("x", datetime(2026, 1, 1, tzinfo=timezone.utc), {1: 100.0, 2: 30.0})
+    m = ndw.SiteMeasurement("x", datetime(2026, 1, 1, tzinfo=UTC), {1: 100.0, 2: 30.0})
     index_map = {1: ndw.IndexInfo("trafficFlow", 1, "anyVehicle"), 2: ndw.IndexInfo("trafficFlow", 1, "lorry")}
     assert ndw.aggregate("x", m, index_map).intensity_veh_per_hr == 100.0
 
 
 def test_csv_key_uses_measurement_time_and_csv_leaves_minus_one_speed_empty():
-    ts = datetime(2026, 11, 25, 20, 5, tzinfo=timezone.utc)
+    ts = datetime(2026, 11, 25, 20, 5, tzinfo=UTC)
     assert ndw.hour_key("vwa", ts) == "ndw/2026-11-25/20-vwa.csv"
     csv = ndw.hour_csv("vwa", [(ts, "intensity", 0.0)])
-    assert csv.splitlines() == ["timestamp,site_id,intensity_veh_per_hr,speed_kmh",
-                                "2026-11-25T20:05:00Z,vwa,0,"]
+    assert csv.splitlines() == ["timestamp,site_id,intensity_veh_per_hr,speed_kmh", "2026-11-25T20:05:00Z,vwa,0,"]
 
 
 def test_csv_timestamps_are_always_utc():
     from datetime import timedelta
+
     cet = timezone(timedelta(hours=1))
     csv = ndw.hour_csv("hrl", [(datetime(2026, 11, 25, 21, 5, tzinfo=cet), "intensity", 720.0)])
     assert csv.splitlines()[1].startswith("2026-11-25T20:05:00Z,hrl,720,")

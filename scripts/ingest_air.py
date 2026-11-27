@@ -22,12 +22,22 @@ def publish_to_redis(readings) -> None:
         return
     try:
         import redis
+
         client = redis.Redis.from_url(url, socket_timeout=5)
         for r in readings:
-            client.rpush("readings", json.dumps({
-                "source": SOURCE, "station_id": r.station_id, "timestamp": r.timestamp.isoformat(),
-                "component": r.component, "value": r.value, "is_flagged": r.is_flagged,
-            }))
+            client.rpush(
+                "readings",
+                json.dumps(
+                    {
+                        "source": SOURCE,
+                        "station_id": r.station_id,
+                        "timestamp": r.timestamp.isoformat(),
+                        "component": r.component,
+                        "value": r.value,
+                        "is_flagged": r.is_flagged,
+                    }
+                ),
+            )
         log.info("redis_publish", extra={"count": len(readings)})
     except Exception as exc:
         log.warning("redis_unavailable", extra={"error": str(exc)})
@@ -50,22 +60,33 @@ def main() -> int:
 
         new_problems = [(r, kind) for r, kind in problems if (r.timestamp, r.component) in written_keys]
         for r, kind in new_problems:
-            log.warning("DATA_QUALITY_ERROR", extra={
-                "source": SOURCE, "kind": kind, "station_id": r.station_id,
-                "timestamp": r.timestamp.isoformat(), "value": r.value, "action": "written_flagged",
-            })
-            db.record_event(conn, SOURCE, kind, r.station_id,
-                            {"timestamp": r.timestamp.isoformat(), "value": r.value})
+            log.warning(
+                "DATA_QUALITY_ERROR",
+                extra={
+                    "source": SOURCE,
+                    "kind": kind,
+                    "station_id": r.station_id,
+                    "timestamp": r.timestamp.isoformat(),
+                    "value": r.value,
+                    "action": "written_flagged",
+                },
+            )
+            db.record_event(conn, SOURCE, kind, r.station_id, {"timestamp": r.timestamp.isoformat(), "value": r.value})
         conn.commit()
 
         latest = readings[-1] if readings else None
-        log.info("fetch_success", extra={
-            "source": SOURCE, "station_id": STATION_ID, "rows_fetched": len(readings),
-            "rows_written": len(written),
-            "latest_timestamp": latest.timestamp.isoformat() if latest else None,
-            "latest_no2_ug_m3": latest.value if latest else None,
-            "latest_flagged": latest.is_flagged if latest else None,
-        })
+        log.info(
+            "fetch_success",
+            extra={
+                "source": SOURCE,
+                "station_id": STATION_ID,
+                "rows_fetched": len(readings),
+                "rows_written": len(written),
+                "latest_timestamp": latest.timestamp.isoformat() if latest else None,
+                "latest_no2_ug_m3": latest.value if latest else None,
+                "latest_flagged": latest.is_flagged if latest else None,
+            },
+        )
 
         if db.bad_data_last_hour(conn, SOURCE) > BAD_DATA_THRESHOLD:
             log.error("BAD_DATA_THRESHOLD_EXCEEDED", extra={"source": SOURCE, "threshold_per_hour": BAD_DATA_THRESHOLD})

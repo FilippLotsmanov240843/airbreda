@@ -43,8 +43,10 @@ def _cached(key: str, ttl: float, loader):
 async def lifespan(_app):
     try:
         bundle = load_bundle()
-        log.info("model_loaded", extra={"sklearn_version": bundle.get("sklearn_version"),
-                                        "rows": bundle.get("metrics", {}).get("rows")})
+        log.info(
+            "model_loaded",
+            extra={"sklearn_version": bundle.get("sklearn_version"), "rows": bundle.get("metrics", {}).get("rows")},
+        )
     except Exception as exc:
         log.error("model_load_failed", extra={"error": str(exc)})
     yield
@@ -61,8 +63,15 @@ async def json_access_log(request: Request, call_next):
     except Exception:
         log.error("request_failed", extra={"method": request.method, "path": request.url.path}, exc_info=True)
         raise
-    log.info("request", extra={"method": request.method, "path": request.url.path, "status": response.status_code,
-                               "duration_ms": round((time.perf_counter() - start) * 1000, 1)})
+    log.info(
+        "request",
+        extra={
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+        },
+    )
     return response
 
 
@@ -77,8 +86,10 @@ def _latest_no2(cur):
 
 
 def _traffic_window(cur):
-    cur.execute("SELECT max(timestamp) FROM sensor_readings WHERE component = 'intensity' AND station_id = ANY(%s)",
-                (list(SITE_LABELS),))
+    cur.execute(
+        "SELECT max(timestamp) FROM sensor_readings WHERE component = 'intensity' AND station_id = ANY(%s)",
+        (list(SITE_LABELS),),
+    )
     end = cur.fetchone()[0]
     if end is None:
         return None, []
@@ -113,7 +124,7 @@ def site(site_id: str):
         no2, end, samples = _cached("snapshot", SNAPSHOT_TTL_S, _load_snapshot)
     except Exception as exc:
         log.error("db_unavailable", extra={"error": str(exc)})
-        raise HTTPException(status_code=503, detail="database unavailable")
+        raise HTTPException(status_code=503, detail="database unavailable") from exc
 
     means = site_means(samples, end) if end else {}
     total = total_intensity(means)
@@ -145,8 +156,10 @@ def _load_health():
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT source, last_successful_fetch, bad_data_count FROM source_health")
-            return {source: {"last_successful_fetch": _iso(last), "bad_data_count": int(count)}
-                    for source, last, count in cur.fetchall()}
+            return {
+                source: {"last_successful_fetch": _iso(last), "bad_data_count": int(count)}
+                for source, last, count in cur.fetchall()
+            }
     finally:
         conn.close()
 
@@ -168,7 +181,8 @@ PAGE = """<!doctype html>
 <style>
 body{font-family:system-ui,sans-serif;margin:2rem auto;max-width:860px;padding:0 1rem;color:#222}
 table{border-collapse:collapse;width:100%}th,td{padding:.5rem .6rem;border-bottom:1px solid #ddd;text-align:right}
-th:first-child,td:first-child{text-align:left}.muted{color:#777;font-size:.9rem}.kpi{font-size:1.4rem;margin:.3rem 0 1rem}
+th:first-child,td:first-child{text-align:left}.muted{color:#777;font-size:.9rem}
+.kpi{font-size:1.4rem;margin:.3rem 0 1rem}
 </style></head><body>
 <h1>AirBreda: A27 traffic and NO<sub>2</sub></h1>
 <p class="muted">Station NL10240 Breda-Tilburgseweg · NDW sites near A27 hm 63 · refreshes every 60 s</p>

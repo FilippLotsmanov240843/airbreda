@@ -21,8 +21,9 @@ def exceedance_risk(no2_ug_m3: float, threshold: float, steepness: float) -> flo
     return 1.0 / (1.0 + math.exp(-steepness * (no2_ug_m3 - threshold)))
 
 
-def predict(total_intensity_veh_per_hr: float, hour_of_day: int,
-            bundle: dict[str, Any] | None = None) -> dict[str, float]:
+def predict(
+    total_intensity_veh_per_hr: float, hour_of_day: int, bundle: dict[str, Any] | None = None
+) -> dict[str, float]:
     bundle = bundle or load_bundle()
     raw = float(bundle["model"].predict([[float(total_intensity_veh_per_hr), float(hour_of_day)]])[0])
     no2 = max(0.0, raw)

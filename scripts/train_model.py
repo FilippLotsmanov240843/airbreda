@@ -4,7 +4,7 @@ import csv
 import json
 import pickle
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +44,9 @@ def main(argv: list[str]) -> int:
     model = LinearRegression().fit(x, y)
     in_sample = model.predict(x)
     metrics = {
-        "rows": n, "train_rows": split, "test_rows": n - split,
+        "rows": n,
+        "train_rows": split,
+        "test_rows": n - split,
         "period": [stamps[0], stamps[-1]],
         "holdout_r2": round(float(r2_score(y[split:], pred)), 3),
         "holdout_mae": round(float(mean_absolute_error(y[split:], pred)), 2),
@@ -54,12 +56,18 @@ def main(argv: list[str]) -> int:
         "coef_total_intensity_per_1000_veh": round(float(model.coef_[0]) * 1000, 3),
         "coef_hour_of_day": round(float(model.coef_[1]), 3),
         "intercept": round(float(model.intercept_), 2),
-        "no2_mean": round(float(y.mean()), 2), "no2_min": float(y.min()), "no2_max": float(y.max()),
+        "no2_mean": round(float(y.mean()), 2),
+        "no2_min": float(y.min()),
+        "no2_max": float(y.max()),
         "share_above_threshold": round(float((y > THRESHOLD_UG_M3).mean()), 3),
     }
     bundle = {
-        "model": model, "features": list(FEATURES), "threshold_ug_m3": THRESHOLD_UG_M3, "steepness": STEEPNESS,
-        "sklearn_version": sklearn.__version__, "trained_at": datetime.now(timezone.utc).isoformat(),
+        "model": model,
+        "features": list(FEATURES),
+        "threshold_ug_m3": THRESHOLD_UG_M3,
+        "steepness": STEEPNESS,
+        "sklearn_version": sklearn.__version__,
+        "trained_at": datetime.now(UTC).isoformat(),
         "metrics": metrics,
     }
     with out.open("wb") as fh:

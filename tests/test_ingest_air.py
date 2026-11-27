@@ -1,10 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from airbreda.air import filter_no2_readings, flag_quality
 
 
 def item(hour: int, formula: str, value):
-    ts = datetime(2026, 11, 25, hour, tzinfo=timezone.utc).isoformat()
+    ts = datetime(2026, 11, 25, hour, tzinfo=UTC).isoformat()
     return {"value": value, "timestamp_measured": ts, "formula": formula}
 
 

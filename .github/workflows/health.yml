@@ -1,0 +1,44 @@
+name: health
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DASHBOARD_URL: ${{ vars.DASHBOARD_URL || 'http://108.128.1.85:8000' }}
+  NDW_MAX_AGE_MIN: "60"
+  LUCHTMEETNET_MAX_AGE_MIN: "150"
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health endpoint and data freshness
+        run: |
+          set -euo pipefail
+          body=$(curl -sS --fail --max-time 20 "$DASHBOARD_URL/health")
+          echo "$body" | jq .
+          test "$(echo "$body" | jq -r .status)" = "ok"
+          now=$(date -u +%s)
+          for source in ndw luchtmeetnet; do
+            last=$(echo "$body" | jq -r ".${source}.last_successful_fetch")
+            limit_var="${source^^}_MAX_AGE_MIN"
+            age=$(( (now - $(date -u -d "$last" +%s)) / 60 ))
+            echo "$source: last successful fetch $age min ago (limit ${!limit_var})"
+            if [ "$age" -gt "${!limit_var}" ]; then
+              echo "::error::$source data is stale: $age min old"
+              exit 1
+            fi
+          done
+      - name: Site endpoints
+        run: |
+          set -euo pipefail
+          for site in hrl hrr vwd vwa; do
+            body=$(curl -sS --fail --max-time 20 "$DASHBOARD_URL/site/$site")
+            echo "$body" | jq -c '{site_id, no2_ug_m3, intensity_veh_per_hr, no2_exceedance_risk, timestamp}'
+            echo "$body" | jq -e '.no2_ug_m3 != null and .intensity_veh_per_hr != null and .no2_exceedance_risk != null' > /dev/null
+          done

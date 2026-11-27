@@ -75,11 +75,16 @@ def upload_csvs(conn, hours: set) -> int:
         log.warning("s3_skipped", extra={"reason": "S3_BUCKET not set"})
         return 0
     import boto3
+
     s3 = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "eu-west-1"))
     for label, hour in sorted(hours):
         rows = db.readings_between(conn, label, hour, hour + timedelta(hours=1))
-        s3.put_object(Bucket=bucket, Key=ndw.hour_key(label, hour), Body=ndw.hour_csv(label, rows).encode(),
-                      ContentType="text/csv")
+        s3.put_object(
+            Bucket=bucket,
+            Key=ndw.hour_key(label, hour),
+            Body=ndw.hour_csv(label, rows).encode(),
+            ContentType="text/csv",
+        )
     log.info("csv_uploaded", extra={"bucket": bucket, "files": len(hours)})
     return len(hours)
 

@@ -21,7 +21,7 @@ RUN uv sync --frozen --no-dev --group serve --no-editable
 COPY scripts/dashboard.py model.pkl ./
 
 RUN useradd --create-home --uid 10001 app
-USER app
+USER 10001
 
 EXPOSE 8000
 

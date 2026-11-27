@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -35,16 +35,18 @@ def test_risk_is_half_at_threshold_and_increases():
 
 
 def test_hour_of_day_uses_amsterdam_time_of_window_start():
-    assert hour_of_day(datetime(2026, 11, 27, 8, 0, tzinfo=timezone.utc)) == 8
-    assert hour_of_day(datetime(2026, 7, 1, 8, 0, tzinfo=timezone.utc)) == 9
+    assert hour_of_day(datetime(2026, 11, 27, 8, 0, tzinfo=UTC)) == 8
+    assert hour_of_day(datetime(2026, 7, 1, 8, 0, tzinfo=UTC)) == 9
 
 
 def test_site_means_use_the_hour_before_window_end_and_total_needs_all_sites():
-    end = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
-    samples = [("hrl", datetime(2026, 11, 27, 11, 5, tzinfo=timezone.utc), 1000.0),
-               ("hrl", datetime(2026, 11, 27, 11, 55, tzinfo=timezone.utc), 2000.0),
-               ("hrl", datetime(2026, 11, 27, 10, 55, tzinfo=timezone.utc), 9999.0),
-               ("hrr", datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc), 500.0)]
+    end = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
+    samples = [
+        ("hrl", datetime(2026, 11, 27, 11, 5, tzinfo=UTC), 1000.0),
+        ("hrl", datetime(2026, 11, 27, 11, 55, tzinfo=UTC), 2000.0),
+        ("hrl", datetime(2026, 11, 27, 10, 55, tzinfo=UTC), 9999.0),
+        ("hrr", datetime(2026, 11, 27, 12, 0, tzinfo=UTC), 500.0),
+    ]
     means = site_means(samples, end)
     assert means == {"hrl": 1500.0, "hrr": 500.0}
     assert total_intensity(means) is None

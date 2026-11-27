@@ -3,9 +3,10 @@ from __future__ import annotations
 import gzip
 import io
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import IO, Iterable
+from datetime import UTC, datetime
+from typing import IO
 
 import requests
 
@@ -62,8 +63,9 @@ class IndexInfo:
     vehicle_type: str | None
 
 
-def parse_config(source: bytes | str | IO[bytes], site_ids: Iterable[str] = SITES.values()
-                 ) -> dict[str, dict[int, IndexInfo]]:
+def parse_config(
+    source: bytes | str | IO[bytes], site_ids: Iterable[str] = SITES.values()
+) -> dict[str, dict[int, IndexInfo]]:
     wanted = set(site_ids)
     result: dict[str, dict[int, IndexInfo]] = {}
     for _, el in ET.iterparse(_open(source), events=("end",)):
@@ -95,8 +97,9 @@ class SiteMeasurement:
     values: dict[int, float] = field(default_factory=dict)
 
 
-def parse_measurements(source: bytes | str | IO[bytes], site_ids: Iterable[str] = SITES.values()
-                       ) -> dict[str, SiteMeasurement]:
+def parse_measurements(
+    source: bytes | str | IO[bytes], site_ids: Iterable[str] = SITES.values()
+) -> dict[str, SiteMeasurement]:
     wanted = set(site_ids)
     result: dict[str, SiteMeasurement] = {}
     for _, el in ET.iterparse(_open(source), events=("end",)):
@@ -159,9 +162,14 @@ def aggregate(label: str, m: SiteMeasurement, index_map: dict[int, IndexInfo]) -
             speed = sum(speeds.values()) / len(speeds)
         speed = round(speed, 1)
     with_traffic = sorted(lane for lane in minus_one if flows.get(lane, 0.0) > 0)
-    return SiteSample(label=label, timestamp=m.timestamp, intensity_veh_per_hr=intensity,
-                      speed_kmh=speed, minus_one_lanes=sorted(minus_one),
-                      minus_one_with_traffic=with_traffic)
+    return SiteSample(
+        label=label,
+        timestamp=m.timestamp,
+        intensity_veh_per_hr=intensity,
+        speed_kmh=speed,
+        minus_one_lanes=sorted(minus_one),
+        minus_one_with_traffic=with_traffic,
+    )
 
 
 def to_readings(sample: SiteSample) -> list[Reading]:
@@ -173,6 +181,10 @@ def to_readings(sample: SiteSample) -> list[Reading]:
     return rows
 
 
+def _csv_number(x: float | None) -> str:
+    return "" if x is None else f"{x:g}"
+
+
 def hour_csv(label: str, rows: list[tuple[datetime, str, float | None]]) -> str:
     by_ts: dict[datetime, dict[str, float | None]] = {}
     for ts, component, value in rows:
@@ -180,9 +192,8 @@ def hour_csv(label: str, rows: list[tuple[datetime, str, float | None]]) -> str:
     lines = ["timestamp,site_id,intensity_veh_per_hr,speed_kmh"]
     for ts in sorted(by_ts):
         v = by_ts[ts]
-        utc = ts.astimezone(timezone.utc)
-        fmt = lambda x: "" if x is None else f"{x:g}"
-        lines.append(f"{utc.isoformat().replace('+00:00', 'Z')},{label},{fmt(v.get('intensity'))},{fmt(v.get('speed'))}")
+        stamp = ts.astimezone(UTC).isoformat().replace("+00:00", "Z")
+        lines.append(f"{stamp},{label},{_csv_number(v.get('intensity'))},{_csv_number(v.get('speed'))}")
     return "\n".join(lines) + "\n"
 
 
