@@ -23,6 +23,10 @@ locals {
     DB_USER = aws_db_instance.main.username
   }
 
+  db_overrides = {
+    "airbreda/dev" = { DB_HOST = "localhost" }
+  }
+
   shared_entries = merge([
     for target_key, target in local.all_targets : {
       for name, value in local.shared_values :
@@ -32,7 +36,7 @@ locals {
 
   db_entries = merge([
     for target_key, target in local.app_targets : {
-      for name, value in local.db_values :
+      for name, value in merge(local.db_values, lookup(local.db_overrides, target_key, {})) :
       "${target_key}:${name}" => { project = target.project, config = target.config, name = name, value = value }
     }
   ]...)

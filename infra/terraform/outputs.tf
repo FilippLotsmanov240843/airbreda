@@ -21,6 +21,6 @@ output "security_groups" {
   }
 }
 
-output "my_ip" {
-  value = local.my_ip_cidr
+output "db_tunnel_command" {
+  value = "aws ssm start-session --target ${aws_instance.vm.id} --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters \"host=${aws_db_instance.main.address},portNumber=5432,localPortNumber=5432\" --profile airbreda --region ${var.region}"
 }

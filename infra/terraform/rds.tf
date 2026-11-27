@@ -14,7 +14,7 @@ resource "aws_db_instance" "main" {
   password_wo_version = var.db_password_version
 
   vpc_security_group_ids = [aws_security_group.db.id]
-  publicly_accessible    = true
+  publicly_accessible    = false
   multi_az               = false
 
   backup_retention_period = 1
