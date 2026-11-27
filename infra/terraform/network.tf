@@ -16,6 +16,15 @@ resource "aws_security_group" "vm" {
   vpc_id      = data.aws_vpc.default.id
 }
 
+resource "aws_vpc_security_group_ingress_rule" "vm_dashboard" {
+  security_group_id = aws_security_group.vm.id
+  description       = "Dashboard from anywhere"
+  ip_protocol       = "tcp"
+  from_port         = 8000
+  to_port           = 8000
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
 resource "aws_vpc_security_group_egress_rule" "vm_all_out" {
   security_group_id = aws_security_group.vm.id
   description       = "All outbound"

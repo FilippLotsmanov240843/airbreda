@@ -17,3 +17,4 @@ raw/
 *.tfplan
 crash.log
 crash.*.log
+airbreda-data/

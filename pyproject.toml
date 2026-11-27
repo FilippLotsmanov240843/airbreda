@@ -8,11 +8,23 @@ dependencies = [
     "psycopg[binary]==3.2.13",
     "redis==5.2.1",
     "boto3==1.35.99",
+    "tzdata>=2024.1",
 ]
 
 [dependency-groups]
+serve = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.32,<1",
+    "scikit-learn>=1.5,<2",
+]
+train = [
+    { include-group = "serve" },
+    "matplotlib>=3.9,<4",
+]
 dev = [
     "pytest==8.3.4",
+    "httpx>=0.27,<1",
+    { include-group = "train" },
 ]
 
 [build-system]
