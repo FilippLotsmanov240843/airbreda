@@ -2,7 +2,7 @@ name: airbreda
 
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     networks: [airbreda]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
